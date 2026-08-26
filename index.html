@@ -46,6 +46,7 @@
     --border-heavy:  2px solid var(--black);
     --border-mid:    1px solid var(--graphite);
     --border-light:  1px solid var(--fog);
+    --header-h:      64px;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -75,7 +76,7 @@
     top: 0;
     z-index: 100;
     box-shadow: 0 3px 16px rgba(0,0,0,0.45);
-    min-height: 64px;
+    min-height: var(--header-h);
     overflow: hidden;
   }
 
@@ -188,6 +189,42 @@
   @media (max-width: 900px) {
     .tab-btn { display: none; }
     .tab-select-dropdown { display: block; }
+  }
+
+  /* ── Desktop (≥900px): left vertical sticky nav ── */
+  @media (min-width: 900px) {
+    .layout-row { display: flex; align-items: flex-start; }
+
+    .tab-nav {
+      flex-direction: column;
+      width: 200px;
+      flex-shrink: 0;
+      position: sticky;
+      top: var(--header-h);
+      min-height: calc(100vh - var(--header-h));
+      overflow-x: visible;
+      border-bottom: none;
+      border-right: 2px solid var(--black);
+    }
+    .tab-btn {
+      border-right: none;
+      border-bottom: 1px solid var(--charcoal-mid);
+      border-left: 3px solid transparent;
+      text-align: left;
+      white-space: normal;
+    }
+    .tab-btn.active { border-bottom: 1px solid var(--charcoal-mid); border-left: 3px solid var(--navy-accent); }
+
+    /* Tooltips flip to the right of the button, since buttons now stack vertically */
+    .tab-btn::after {
+      top: 50%; left: calc(100% + 10px); transform: translateY(-50%);
+    }
+    .tab-btn::before {
+      top: 50%; left: 100%; transform: translateY(-50%);
+      border-bottom-color: transparent; border-right-color: var(--charcoal-deep);
+    }
+
+    .main-content { max-width: 900px; margin: 0; min-width: 0; }
   }
 
   /* ── Tablet header: collapse text labels to free space ── */
@@ -1314,6 +1351,7 @@
 <!-- ══════════════════════════════════════
      TABS
 ══════════════════════════════════════ -->
+<div class="layout-row">
 <nav class="tab-nav">
   <button class="tab-btn active"
     data-tip="Enter your route, dates, style, and reservation details"
@@ -1930,6 +1968,7 @@
 </section>
 
 </main>
+</div>
 
 <!-- ══════════════════════════════════════
      MANAGE TRIPS MODAL

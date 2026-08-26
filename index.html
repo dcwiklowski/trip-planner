@@ -366,32 +366,6 @@
     font-size: 0.55rem; letter-spacing: 0.2em; text-transform: uppercase;
     font-weight: 700; color: var(--graphite); margin-bottom: 8px; display: block;
   }
-  .trip-slot-list { display: grid; gap: 0; margin-bottom: 20px; border: 1px solid var(--fog); }
-  .trip-slot-row {
-    display: grid; grid-template-columns: 1fr auto auto;
-    align-items: center; gap: 8px;
-    padding: 10px 12px; border-bottom: 1px solid var(--fog);
-    transition: background 0.1s;
-  }
-  .trip-slot-row:last-child { border-bottom: none; }
-  .trip-slot-row.active-trip { background: var(--navy-pale); }
-  .trip-slot-name {
-    font-size: 0.88rem; font-weight: 600; color: var(--black);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .trip-slot-name.active-trip-label::after {
-    content: ' ✓'; color: var(--navy-accent); font-size: 0.75rem;
-  }
-  .trip-slot-btn {
-    font-size: 0.54rem; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 700;
-    padding: 4px 10px; cursor: pointer; transition: all 0.12s; border: 1px solid;
-    white-space: nowrap;
-  }
-  .trip-slot-btn.load  { background: var(--navy); color: var(--white); border-color: var(--navy); }
-  .trip-slot-btn.load:hover  { background: var(--navy-light); }
-  .trip-slot-btn.load:disabled { opacity: 0.4; cursor: default; }
-  .trip-slot-btn.del   { background: transparent; color: var(--graphite); border-color: var(--fog); }
-  .trip-slot-btn.del:hover   { background: #c0392b; color: var(--white); border-color: #c0392b; }
   .modal-save-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-bottom: 20px; }
   .modal-input {
     width: 100%; padding: 9px 13px; border: 2px solid var(--black);
@@ -1982,21 +1956,14 @@
       </div>
       <div class="modal-status" id="modal-status"></div>
 
-      <!-- Saved trips list -->
-      <span class="modal-section-label">Saved trips</span>
-      <div class="trip-slot-list" id="trip-slot-list">
-        <!-- populated by renderTripSlots() -->
-      </div>
-
-      <!-- Backup & transfer -->
-      <span class="modal-section-label" style="margin-top:18px;">Backup &amp; transfer</span>
-      <div style="display:flex;gap:8px;">
-        <button class="btn-outline" onclick="exportTrip()" style="flex:1;text-align:center;">⬇ Export Trip</button>
-        <label class="btn-outline" style="flex:1;text-align:center;cursor:pointer;">
-          ⬆ Import Trip<input type="file" accept=".json" onchange="importTrip(this)" style="display:none;">
-        </label>
-      </div>
+      <!-- Import -->
+      <span class="modal-section-label" style="margin-top:18px;">Import a trip</span>
+      <label class="btn-outline" style="width:100%;text-align:center;cursor:pointer;display:block;box-sizing:border-box;">
+        ⬆ Import Trip<input type="file" accept=".json" onchange="importTrip(this)" style="display:none;">
+      </label>
       <div class="modal-status" id="modal-transfer-status"></div>
+
+      <div style="margin-top:18px;font-size:0.72rem;color:var(--slate);">To switch between your saved trips, use the trip selector at the top of the page.</div>
     </div>
     <div class="modal-footer">
       <button class="btn-ghost" onclick="closeTripsModal()">Close</button>
@@ -4661,21 +4628,19 @@ function onTripSwitcherChange(selectedValue) {
   setActiveTripName(selectedValue);
   loadTripByName(selectedValue);
   populateTripSwitcher();
-  renderTripSlots();
 }
 
 // ══════════════════════════════════════
 // MANAGE TRIPS MODAL
 // ══════════════════════════════════════
 function openTripsModal() {
-  // Autosave current state before opening so the list is current
+  // Autosave current state before opening
   autosaveActiveTrip();
-  renderTripSlots();
-  // Pre-fill with the trip title if the field has a value and no trip is named yet
+  // Pre-fill with the active trip's name; if Default is active, suggest the trip title instead
+  const activeName = getActiveTripName();
   const titleVal = (document.getElementById('trip-title') || {}).value || '';
-  const activeIsDefault = getActiveTripName() === '__default__';
-  document.getElementById('modal-trip-name-input').value =
-    activeIsDefault && titleVal ? titleVal.slice(0, 40) : '';
+  const prefill = activeName !== '__default__' ? activeName : titleVal.slice(0, 40);
+  document.getElementById('modal-trip-name-input').value = prefill;
   document.getElementById('modal-status').textContent = '';
   document.getElementById('trips-modal').classList.add('open');
   setTimeout(() => document.getElementById('modal-trip-name-input').focus(), 60);
@@ -4694,34 +4659,6 @@ function setModalStatus(msg, isError) {
   el.textContent = msg;
   el.style.color = isError ? '#c0392b' : 'var(--navy-accent)';
   if (msg) setTimeout(() => { if (el.textContent === msg) el.textContent = ''; }, 3000);
-}
-
-function renderTripSlots() {
-  const index  = getTripIndex();
-  const active = getActiveTripName();
-  const list   = document.getElementById('trip-slot-list');
-  if (!list) return;
-
-  if (!index.length) {
-    list.innerHTML = '<div style="padding:16px 12px;font-size:0.82rem;color:var(--slate);font-style:italic;">No saved trips yet. Save the current trip above.</div>';
-    return;
-  }
-
-  // Always show __default__ in the list too
-  const allSlots = ['__default__', ...index.filter(n => n !== '__default__')];
-
-  list.innerHTML = allSlots.map(name => {
-    const isActive = name === active;
-    const displayName = name === '__default__' ? 'Revert to Default' : name;
-    const titleAttr   = name === '__default__' ? ' title="Loads the default blank trip — resets all planner fields"' : '';
-    return `
-      <div class="trip-slot-row${isActive ? ' active-trip' : ''}">
-        <span class="trip-slot-name${isActive ? ' active-trip-label' : ''}"${titleAttr}>${displayName}</span>
-        <button class="trip-slot-btn load" onclick="loadTripFromModal('${name.replace(/'/g,"\\'")}');"
-          ${isActive ? 'disabled title="Already active"' : titleAttr}>Load</button>
-        ${name !== '__default__' ? `<button class="trip-slot-btn del" onclick="deleteTripSlot('${name.replace(/'/g,"\\'")}');" title="Delete this saved trip">Delete</button>` : '<span style="width:52px;"></span>'}
-      </div>`;
-  }).join('');
 }
 
 function saveCurrentTrip() {
@@ -4756,44 +4693,8 @@ function saveCurrentTrip() {
 
   input.value = '';
   setModalStatus(`✓ Saved as "${name}" — backup exported`);
-  renderTripSlots();
   // Auto-export a JSON backup so every Save produces a local file
   exportTrip();
-}
-
-function loadTripFromModal(name) {
-  const current = getActiveTripName();
-
-  // Autosave current before switching
-  autosaveActiveTrip();
-
-  setActiveTripName(name);
-  loadTripByName(name);
-  populateTripSwitcher();
-  setModalStatus(`✓ Loaded "${name === '__default__' ? 'Default Trip' : name}"`);
-  renderTripSlots();
-}
-
-function deleteTripSlot(name) {
-  if (!confirm(`Delete saved trip "${name}"? This cannot be undone.`)) return;
-
-  const index = getTripIndex().filter(n => n !== name);
-  saveTripIndex(index);
-
-  // Remove all namespaced keys for this trip
-  PER_TRIP_KEYS.forEach(key => localStorage.removeItem(tripKey(name, key)));
-
-  // If we deleted the active trip, fall back to __default__
-  if (getActiveTripName() === name) {
-    setActiveTripName('__default__');
-    loadTripByName('__default__');
-    populateTripSwitcher();
-  } else {
-    populateTripSwitcher();
-  }
-
-  setModalStatus(`"${name}" deleted.`);
-  renderTripSlots();
 }
 
 function startNewTrip() {
@@ -4820,7 +4721,6 @@ function startNewTrip() {
   setActiveTripName(trimmed);
   reloadAllTripData();
   populateTripSwitcher();
-  renderTripSlots();
   closeTripsModal();
 
   // Switch to planner tab
